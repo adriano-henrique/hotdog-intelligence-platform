@@ -1,11 +1,12 @@
 import { useState } from 'react';
+import { Link, NavLink } from 'react-router-dom';
 import { Menu, X } from 'lucide-react';
 
 const LINKS = [
-  { href: '#dashboard', label: 'Dashboard' },
-  { href: '#history', label: 'History' },
-  { href: '#api', label: 'API & SDK' },
-  { href: '#compliance', label: 'Compliance' },
+  { to: '/', label: 'Dashboard', end: true },
+  { to: '/#history', label: 'History', end: false },
+  { to: '/api', label: 'API & SDK', end: false },
+  { to: '/compliance', label: 'Compliance', end: false },
 ];
 
 export default function TopNav() {
@@ -19,9 +20,12 @@ export default function TopNav() {
             HD
           </div>
           <div className="leading-tight">
-            <div className="font-semibold text-neutral-900 dark:text-neutral-100 tracking-tight">
+            <Link
+              to="/"
+              className="font-semibold text-neutral-900 dark:text-neutral-100 tracking-tight"
+            >
               Frankfurter Vision Enterprise<sup className="text-[10px] ml-0.5">™</sup>
-            </div>
+            </Link>
             <div className="text-[11px] text-neutral-500 dark:text-neutral-500 font-mono">
               on-device classification platform
             </div>
@@ -30,13 +34,20 @@ export default function TopNav() {
 
         <nav className="hidden md:flex items-center gap-6 text-sm text-neutral-600 dark:text-neutral-400">
           {LINKS.map((link) => (
-            <a
-              key={link.href}
-              className="hover:text-neutral-900 dark:hover:text-neutral-100 transition"
-              href={link.href}
+            <NavLink
+              key={link.label}
+              to={link.to}
+              end={link.end}
+              className={({ isActive }) =>
+                `transition ${
+                  isActive
+                    ? 'text-neutral-900 dark:text-neutral-100 font-medium'
+                    : 'hover:text-neutral-900 dark:hover:text-neutral-100'
+                }`
+              }
             >
               {link.label}
-            </a>
+            </NavLink>
           ))}
         </nav>
 
@@ -60,14 +71,14 @@ export default function TopNav() {
       {mobileOpen && (
         <nav className="md:hidden border-t border-neutral-200 dark:border-neutral-800 px-6 py-3 flex flex-col gap-1 text-sm text-neutral-600 dark:text-neutral-400">
           {LINKS.map((link) => (
-            <a
-              key={link.href}
-              href={link.href}
+            <Link
+              key={link.label}
+              to={link.to}
               onClick={() => setMobileOpen(false)}
               className="py-2 hover:text-neutral-900 dark:hover:text-neutral-100 transition"
             >
               {link.label}
-            </a>
+            </Link>
           ))}
         </nav>
       )}

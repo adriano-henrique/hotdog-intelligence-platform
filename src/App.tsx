@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import TopNav from './components/TopNav';
 import DashboardPage from './pages/DashboardPage';
 import CompliancePage from './pages/CompliancePage';
@@ -134,6 +134,7 @@ function App() {
             }
           />
           <Route path="/compliance" element={<CompliancePage />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
 
         <footer className="border-t border-neutral-200 dark:border-neutral-800 mt-10">

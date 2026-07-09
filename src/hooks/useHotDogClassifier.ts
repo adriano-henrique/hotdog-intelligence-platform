@@ -4,6 +4,9 @@ import '@tensorflow/tfjs';
 import type { ClassificationResult, ClassifierState, Prediction } from '../types';
 
 const THRESHOLD = 0.5;
+const WEAK_SIGNAL_MIN = 0.35;
+const WEAK_SIGNAL_MAX = 0.55;
+const CLOSE_MARGIN = 0.1;
 
 function isHotdogClass(className: string): boolean {
   const s = className.toLowerCase();
@@ -76,10 +79,22 @@ export function useHotDogClassifier(): ClassifierState {
 
       const hotdogPrediction = rawPredictions.find((p) => isHotdogClass(p.className));
       const topPrediction = rawPredictions[0];
+      const secondPrediction = rawPredictions[1] as Prediction | undefined;
+
+      const isWeakHotdogSignal =
+        hotdogPrediction != null &&
+        hotdogPrediction.probability >= WEAK_SIGNAL_MIN &&
+        hotdogPrediction.probability <= WEAK_SIGNAL_MAX;
+      const topTwoTooClose =
+        secondPrediction != null &&
+        Math.abs(topPrediction.probability - secondPrediction.probability) <= CLOSE_MARGIN;
 
       let verdict: ClassificationResult['verdict'];
       let confidence: number;
-      if (
+      if (isWeakHotdogSignal || topTwoTooClose) {
+        verdict = 'INCONCLUSIVE';
+        confidence = hotdogPrediction ? hotdogPrediction.probability : topPrediction.probability;
+      } else if (
         hotdogPrediction &&
         (topPrediction === hotdogPrediction || hotdogPrediction.probability >= THRESHOLD)
       ) {

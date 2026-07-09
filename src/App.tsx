@@ -10,10 +10,21 @@ import type { ClassificationResult } from './types';
 const MODEL_VERSION = 'MobileNet v2 1.0';
 const MAX_HISTORY = 30; // cap in-memory session history; evicted entries release their object URLs
 
-function toCsv(history: ClassificationResult[]): string {
-  const header = ['id', 'fileName', 'verdict', 'confidence', 'inferenceMs', 'processedAt'];
+function csvField(value: string): string {
+  return `"${value.replace(/"/g, '""')}"`;
+}
+
+function toCsv(history: ClassificationResult[], modelVersion: string): string {
+  const header = ['fileName', 'verdict', 'confidence', 'inferenceMs', 'timestamp', 'modelVersion'];
   const rows = history.map((r) =>
-    [r.id, r.fileName, r.verdict, r.confidence.toFixed(4), r.inferenceMs.toFixed(1), new Date(r.processedAt).toISOString()].join(','),
+    [
+      csvField(r.fileName),
+      r.verdict,
+      r.confidence.toFixed(4),
+      r.inferenceMs.toFixed(1),
+      new Date(r.processedAt).toISOString(),
+      csvField(modelVersion),
+    ].join(','),
   );
   return [header.join(','), ...rows].join('\n');
 }
@@ -46,7 +57,7 @@ function App() {
   );
 
   const handleExportCsv = useCallback(() => {
-    const blob = new Blob([toCsv(history)], { type: 'text/csv' });
+    const blob = new Blob([toCsv(history, MODEL_VERSION)], { type: 'text/csv' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;

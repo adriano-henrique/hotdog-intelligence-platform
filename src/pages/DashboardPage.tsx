@@ -3,6 +3,7 @@ import { useLocation } from 'react-router-dom';
 import { RefreshCw } from 'lucide-react';
 import KpiCards from '../components/KpiCards';
 import Dropzone from '../components/Dropzone';
+import WebcamCapture from '../components/WebcamCapture';
 import SampleImages from '../components/SampleImages';
 import VerdictCard from '../components/VerdictCard';
 import HistoryTable from '../components/HistoryTable';
@@ -118,6 +119,8 @@ export default function DashboardPage({
           </div>
 
           <Dropzone disabled={modelLoading || isBusy || isFatalModelError} onFile={onFile} />
+
+          <WebcamCapture disabled={modelLoading || isBusy || isFatalModelError} onCapture={onFile} />
 
           <SampleImages
             disabled={modelLoading || isBusy || isFatalModelError}

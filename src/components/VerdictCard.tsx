@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Beef, BeefOff } from 'lucide-react';
+import { Beef, BeefOff, CircleHelp } from 'lucide-react';
 import type { ClassificationResult } from '../types';
 import ConfidenceGauge from './ConfidenceGauge';
 
@@ -7,9 +7,30 @@ interface VerdictCardProps {
   result: ClassificationResult;
 }
 
+const VERDICT_CONFIG = {
+  HOT_DOG: {
+    label: 'HOT DOG',
+    badgeClass: 'bg-accent-100 text-accent-800 dark:bg-accent-950/50 dark:text-accent-300',
+    icon: <Beef size={16} strokeWidth={2} />,
+    gaugeVariant: 'hotdog' as const,
+  },
+  NOT_HOT_DOG: {
+    label: 'NOT HOT DOG',
+    badgeClass: 'bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300',
+    icon: <BeefOff size={16} strokeWidth={2} />,
+    gaugeVariant: 'not-hotdog' as const,
+  },
+  INCONCLUSIVE: {
+    label: 'INCONCLUSIVE — flagged for human review',
+    badgeClass: 'bg-amber-100 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300',
+    icon: <CircleHelp size={16} strokeWidth={2} />,
+    gaugeVariant: 'inconclusive' as const,
+  },
+};
+
 export default function VerdictCard({ result }: VerdictCardProps) {
   const [showAudit, setShowAudit] = useState(false);
-  const isHotDog = result.verdict === 'HOT_DOG';
+  const config = VERDICT_CONFIG[result.verdict];
 
   return (
     <div className="rounded-lg border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 shadow-sm overflow-hidden">
@@ -26,18 +47,14 @@ export default function VerdictCard({ result }: VerdictCardProps) {
         <div className="p-6 flex flex-col gap-4">
           <div>
             <div
-              className={`inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-sm font-semibold tracking-wide ${
-                isHotDog
-                  ? 'bg-accent-100 text-accent-800 dark:bg-accent-950/50 dark:text-accent-300'
-                  : 'bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300'
-              }`}
+              className={`inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-sm font-semibold tracking-wide ${config.badgeClass}`}
             >
-              {isHotDog ? <Beef size={16} strokeWidth={2} /> : <BeefOff size={16} strokeWidth={2} />}
-              {isHotDog ? 'HOT DOG' : 'NOT HOT DOG'}
+              {config.icon}
+              {config.label}
             </div>
           </div>
 
-          <ConfidenceGauge confidence={result.confidence} positive={isHotDog} />
+          <ConfidenceGauge confidence={result.confidence} variant={config.gaugeVariant} />
 
           <dl className="grid grid-cols-2 gap-3 text-xs font-mono">
             <div>

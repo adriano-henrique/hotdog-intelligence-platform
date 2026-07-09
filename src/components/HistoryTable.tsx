@@ -55,10 +55,16 @@ export default function HistoryTable({ history, onExportCsv }: HistoryTableProps
                     className={
                       r.verdict === 'HOT_DOG'
                         ? 'text-accent-700 dark:text-accent-400 font-semibold'
-                        : 'text-neutral-500 dark:text-neutral-500'
+                        : r.verdict === 'INCONCLUSIVE'
+                          ? 'text-amber-700 dark:text-amber-400 font-semibold'
+                          : 'text-neutral-500 dark:text-neutral-500'
                     }
                   >
-                    {r.verdict === 'HOT_DOG' ? 'HOT DOG' : 'NOT HOT DOG'}
+                    {r.verdict === 'HOT_DOG'
+                      ? 'HOT DOG'
+                      : r.verdict === 'INCONCLUSIVE'
+                        ? 'INCONCLUSIVE'
+                        : 'NOT HOT DOG'}
                   </span>
                 </td>
                 <td className="px-4 py-2">{(r.confidence * 100).toFixed(1)}%</td>

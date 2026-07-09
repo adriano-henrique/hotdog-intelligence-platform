@@ -13,7 +13,7 @@ const BADGES = [
 
 export default function ComplianceSection() {
   return (
-    <section id="compliance" className="scroll-mt-20 max-w-3xl flex flex-col gap-4">
+    <section id="compliance" className="flex flex-col gap-4">
       <h2 className="text-lg font-semibold text-neutral-900 dark:text-neutral-100">Compliance</h2>
       <ul className="flex flex-col divide-y divide-neutral-200 dark:divide-neutral-800 border-y border-neutral-200 dark:border-neutral-800">
         {BADGES.map((b) => (

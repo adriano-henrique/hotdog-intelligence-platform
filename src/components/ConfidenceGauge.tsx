@@ -1,9 +1,15 @@
 interface ConfidenceGaugeProps {
   confidence: number; // 0..1
-  positive: boolean;
+  variant: 'hotdog' | 'not-hotdog' | 'inconclusive';
 }
 
-export default function ConfidenceGauge({ confidence, positive }: ConfidenceGaugeProps) {
+const BAR_COLOR: Record<ConfidenceGaugeProps['variant'], string> = {
+  hotdog: 'bg-accent-500',
+  'not-hotdog': 'bg-neutral-500',
+  inconclusive: 'bg-amber-500',
+};
+
+export default function ConfidenceGauge({ confidence, variant }: ConfidenceGaugeProps) {
   const pct = Math.round(confidence * 100);
   return (
     <div>
@@ -13,7 +19,7 @@ export default function ConfidenceGauge({ confidence, positive }: ConfidenceGaug
       </div>
       <div className="h-2 w-full rounded-full bg-neutral-100 dark:bg-neutral-800 overflow-hidden">
         <div
-          className={`h-full w-full rounded-full origin-left ${positive ? 'bg-accent-500' : 'bg-neutral-500'}`}
+          className={`h-full w-full rounded-full origin-left ${BAR_COLOR[variant]}`}
           style={{
             transform: `scaleX(${pct / 100})`,
             transition: 'transform 500ms cubic-bezier(0.16, 1, 0.3, 1)',

@@ -9,7 +9,7 @@ export interface ClassificationResult {
   id: string;                          // crypto.randomUUID()
   fileName: string;
   imageUrl: string;                    // object URL for preview
-  verdict: 'HOT_DOG' | 'NOT_HOT_DOG';
+  verdict: 'HOT_DOG' | 'NOT_HOT_DOG' | 'INCONCLUSIVE';
   confidence: number;                  // 0..1, certainty in the shown verdict
   rawPredictions: Prediction[];        // top-5, for the audit/details view
   processedAt: number;                 // Date.now()

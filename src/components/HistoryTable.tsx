@@ -3,9 +3,10 @@ import type { ClassificationResult } from '../types';
 interface HistoryTableProps {
   history: ClassificationResult[];
   onExportCsv: () => void;
+  onManualReview: (id: string, verdict: 'HOT_DOG' | 'NOT_HOT_DOG') => void;
 }
 
-export default function HistoryTable({ history, onExportCsv }: HistoryTableProps) {
+export default function HistoryTable({ history, onExportCsv, onManualReview }: HistoryTableProps) {
   if (history.length === 0) {
     return (
       <div className="rounded-lg border border-dashed border-neutral-300 dark:border-neutral-700 p-8 text-center text-sm text-neutral-500 dark:text-neutral-500">
@@ -35,6 +36,7 @@ export default function HistoryTable({ history, onExportCsv }: HistoryTableProps
               <th className="px-4 py-2 font-medium">Confidence</th>
               <th className="px-4 py-2 font-medium">Latency</th>
               <th className="px-4 py-2 font-medium">Time</th>
+              <th className="px-4 py-2 font-medium">Review</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-neutral-100 dark:divide-neutral-800">
@@ -70,6 +72,30 @@ export default function HistoryTable({ history, onExportCsv }: HistoryTableProps
                 <td className="px-4 py-2">{(r.confidence * 100).toFixed(1)}%</td>
                 <td className="px-4 py-2">{r.inferenceMs.toFixed(0)} ms</td>
                 <td className="px-4 py-2">{new Date(r.processedAt).toLocaleTimeString()}</td>
+                <td className="px-4 py-2">
+                  {r.verdict === 'INCONCLUSIVE' ? (
+                    <div className="flex gap-1">
+                      <button
+                        type="button"
+                        onClick={() => onManualReview(r.id, 'HOT_DOG')}
+                        className="rounded border border-accent-300 px-2 py-1 text-[11px] font-medium text-accent-700 hover:bg-accent-50 dark:border-accent-800 dark:text-accent-400 dark:hover:bg-accent-950/30"
+                      >
+                        Hot dog
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onManualReview(r.id, 'NOT_HOT_DOG')}
+                        className="rounded border border-neutral-300 px-2 py-1 text-[11px] font-medium text-neutral-600 hover:bg-neutral-100 dark:border-neutral-700 dark:text-neutral-400 dark:hover:bg-neutral-800"
+                      >
+                        Not
+                      </button>
+                    </div>
+                  ) : r.manualReview ? (
+                    <span className="text-emerald-700 dark:text-emerald-400">Manual</span>
+                  ) : (
+                    <span className="text-neutral-400 dark:text-neutral-600">Auto</span>
+                  )}
+                </td>
               </tr>
             ))}
           </tbody>

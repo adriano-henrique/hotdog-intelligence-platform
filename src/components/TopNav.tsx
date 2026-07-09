@@ -5,7 +5,6 @@ import { Menu, X } from 'lucide-react';
 const LINKS = [
   { to: '/', label: 'Dashboard', end: true },
   { to: '/#history', label: 'History', end: false },
-  { to: '/api', label: 'API & SDK', end: false },
   { to: '/compliance', label: 'Compliance', end: false },
 ];
 

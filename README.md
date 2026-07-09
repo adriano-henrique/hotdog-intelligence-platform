@@ -29,8 +29,8 @@ Browser
 Key files:
 - `src/types.ts` — shared type contract (`Prediction`, `ClassificationResult`, `ClassifierState`)
 - `src/hooks/useHotDogClassifier.ts` — loads the model once, exposes `classify(file)`
-- `src/components/` — leaf UI: dropzone, KPI cards, verdict card + confidence gauge + raw-prediction audit
-  view, history table, compliance/API sections
+- `src/components/` — leaf UI: dropzone, webcam capture, sample images, KPI cards, verdict card +
+  confidence gauge + raw-prediction audit view, history table, and compliance sections
 - `src/App.tsx` — wires it all together, derives session KPIs from classification history
 
 ## The real differentiator

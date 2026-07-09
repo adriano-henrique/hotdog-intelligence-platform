@@ -2,7 +2,6 @@ import { useCallback, useMemo, useState } from 'react';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import TopNav from './components/TopNav';
 import DashboardPage from './pages/DashboardPage';
-import ApiPage from './pages/ApiPage';
 import CompliancePage from './pages/CompliancePage';
 import { useHotDogClassifier } from './hooks/useHotDogClassifier';
 import type { ClassificationResult } from './types';
@@ -15,11 +14,22 @@ function csvField(value: string): string {
 }
 
 function toCsv(history: ClassificationResult[], modelVersion: string): string {
-  const header = ['fileName', 'verdict', 'confidence', 'inferenceMs', 'timestamp', 'modelVersion'];
+  const header = [
+    'fileName',
+    'verdict',
+    'originalVerdict',
+    'manualReview',
+    'confidence',
+    'inferenceMs',
+    'timestamp',
+    'modelVersion',
+  ];
   const rows = history.map((r) =>
     [
       csvField(r.fileName),
       r.verdict,
+      r.originalVerdict ?? '',
+      r.manualReview ? `${r.manualReview.verdict} ${new Date(r.manualReview.reviewedAt).toISOString()}` : '',
       r.confidence.toFixed(4),
       r.inferenceMs.toFixed(1),
       new Date(r.processedAt).toISOString(),
@@ -54,6 +64,24 @@ function App() {
       }
     },
     [classifier],
+  );
+
+  const handleManualReview = useCallback(
+    (id: string, verdict: 'HOT_DOG' | 'NOT_HOT_DOG') => {
+      setHistory((items) =>
+        items.map((item) =>
+          item.id === id
+            ? {
+                ...item,
+                originalVerdict: item.originalVerdict ?? item.verdict,
+                verdict,
+                manualReview: { verdict, reviewedAt: Date.now() },
+              }
+            : item,
+        ),
+      );
+    },
+    [],
   );
 
   const handleExportCsv = useCallback(() => {
@@ -101,10 +129,10 @@ function App() {
                 modelVersion={MODEL_VERSION}
                 onFile={handleFile}
                 onExportCsv={handleExportCsv}
+                onManualReview={handleManualReview}
               />
             }
           />
-          <Route path="/api" element={<ApiPage />} />
           <Route path="/compliance" element={<CompliancePage />} />
         </Routes>
 

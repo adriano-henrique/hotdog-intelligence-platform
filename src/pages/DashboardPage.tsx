@@ -17,6 +17,7 @@ interface DashboardPageProps {
   modelVersion: string;
   onFile: (file: File) => void;
   onExportCsv: () => void;
+  onManualReview: (id: string, verdict: 'HOT_DOG' | 'NOT_HOT_DOG') => void;
 }
 
 export default function DashboardPage({
@@ -27,6 +28,7 @@ export default function DashboardPage({
   modelVersion,
   onFile,
   onExportCsv,
+  onManualReview,
 }: DashboardPageProps) {
   const isBusy = classifier.status === 'classifying';
   const modelLoading = classifier.status === 'loading-model';
@@ -136,7 +138,7 @@ export default function DashboardPage({
 
           <div aria-live="polite" className="contents">
             {current ? (
-              <VerdictCard result={current} />
+              <VerdictCard result={current} onManualReview={onManualReview} />
             ) : (
               !modelLoading && (
                 <div className="rounded-lg border border-dashed border-neutral-300 dark:border-neutral-800 bg-neutral-100/40 dark:bg-neutral-900/30 px-5 py-5 text-center text-sm text-neutral-500 dark:text-neutral-500">
@@ -150,7 +152,11 @@ export default function DashboardPage({
 
       <section id="history" className="scroll-mt-20 flex flex-col gap-3">
         <h2 className="text-lg font-semibold text-neutral-900 dark:text-neutral-100">Audit Log</h2>
-        <HistoryTable history={history} onExportCsv={onExportCsv} />
+        <HistoryTable
+          history={history}
+          onExportCsv={onExportCsv}
+          onManualReview={onManualReview}
+        />
       </section>
     </main>
   );

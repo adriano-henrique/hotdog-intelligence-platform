@@ -14,7 +14,10 @@ const BADGES = [
 export default function ComplianceSection() {
   return (
     <section id="compliance" className="flex flex-col gap-4">
-      <h2 className="text-lg font-semibold text-neutral-900 dark:text-neutral-100">Compliance</h2>
+      <h1 className="text-2xl font-semibold text-neutral-900 dark:text-neutral-100">Compliance</h1>
+      <p className="text-sm text-neutral-600 dark:text-neutral-400 -mt-2">
+        Tongue-in-cheek branding, technically accurate claims. Here is exactly what each one means.
+      </p>
       <ul className="flex flex-col divide-y divide-neutral-200 dark:divide-neutral-800 border-y border-neutral-200 dark:border-neutral-800">
         {BADGES.map((b) => (
           <li key={b.label} className="flex items-start gap-3 py-4">

@@ -1,4 +1,5 @@
 import { useCallback, useRef, useState } from 'react';
+import { Upload } from 'lucide-react';
 
 const MAX_FILE_BYTES = 15 * 1024 * 1024; // 15MB — guards against huge photos stalling decode on mobile
 
@@ -21,7 +22,7 @@ export default function Dropzone({ disabled, onFile }: DropzoneProps) {
       }
       if (file.size > MAX_FILE_BYTES) {
         setValidationError(
-          `That image is ${(file.size / (1024 * 1024)).toFixed(1)}MB — please upload something under 15MB.`,
+          `That image is ${(file.size / (1024 * 1024)).toFixed(1)}MB. Please upload something under 15MB.`,
         );
         return;
       }
@@ -60,28 +61,27 @@ export default function Dropzone({ disabled, onFile }: DropzoneProps) {
         }}
         onDragLeave={() => setIsDragging(false)}
         onDrop={handleDrop}
-        className={`flex flex-col items-center justify-center gap-3 rounded-lg border-2 border-dashed p-10 text-center transition cursor-pointer
-          ${disabled ? 'cursor-not-allowed opacity-60 border-zinc-200 dark:border-zinc-800' : ''}
+        className={`group flex min-h-44 flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed px-6 py-8 text-center transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500/60 focus-visible:ring-offset-2 focus-visible:ring-offset-neutral-50 dark:focus-visible:ring-offset-neutral-950
+          ${disabled ? 'cursor-not-allowed opacity-60 border-neutral-200 dark:border-neutral-800' : ''}
           ${
             isDragging
-              ? 'border-amber-500 bg-amber-50 dark:bg-amber-950/20'
-              : 'border-zinc-300 dark:border-zinc-700 hover:border-amber-400 dark:hover:border-amber-700'
+              ? 'border-accent-500 bg-accent-50 dark:bg-accent-950/25'
+              : 'border-neutral-300 bg-white/40 dark:border-accent-900/80 dark:bg-neutral-950/40 hover:border-accent-400 hover:bg-accent-50/40 dark:hover:border-accent-700 dark:hover:bg-accent-950/15'
           }`}
       >
-        <div className="h-12 w-12 rounded-full bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center text-2xl">
-          📤
+        <div className="h-11 w-11 rounded-full bg-neutral-100 dark:bg-neutral-800 flex items-center justify-center transition group-hover:scale-105 group-hover:bg-accent-100 dark:group-hover:bg-accent-950/60">
+          <Upload size={20} strokeWidth={2} className="text-neutral-600 dark:text-neutral-400 dark:group-hover:text-accent-300" />
         </div>
-        <div className="text-sm font-medium text-zinc-900 dark:text-zinc-100">
+        <div className="text-sm font-medium text-neutral-900 dark:text-neutral-100">
           Drop an image here, or click to browse
         </div>
-        <div className="text-xs text-zinc-500 dark:text-zinc-500">
+        <div className="text-xs text-neutral-500 dark:text-neutral-500">
           JPG, PNG, or WebP · processed entirely on-device, never uploaded
         </div>
         <input
           ref={inputRef}
           type="file"
           accept="image/*"
-          capture="environment"
           className="hidden"
           disabled={disabled}
           onChange={(e) => {

@@ -10,6 +10,7 @@ import { useHotDogClassifier } from './hooks/useHotDogClassifier';
 import type { ClassificationResult } from './types';
 
 const MODEL_VERSION = 'MobileNet v2 1.0';
+const MAX_HISTORY = 30; // cap in-memory session history; evicted entries release their object URLs
 
 function toCsv(history: ClassificationResult[]): string {
   const header = ['id', 'fileName', 'verdict', 'confidence', 'inferenceMs', 'processedAt'];
@@ -28,7 +29,16 @@ function App() {
     async (file: File) => {
       try {
         const result = await classifier.classify(file);
-        setHistory((h) => [result, ...h]);
+        setHistory((h) => {
+          const next = [result, ...h];
+          if (next.length > MAX_HISTORY) {
+            for (const evicted of next.slice(MAX_HISTORY)) {
+              URL.revokeObjectURL(evicted.imageUrl);
+            }
+            return next.slice(0, MAX_HISTORY);
+          }
+          return next;
+        });
         setCurrentId(result.id);
       } catch {
         // error state surfaced via classifier.status / classifier.error
@@ -67,6 +77,8 @@ function App() {
 
   const isBusy = classifier.status === 'classifying';
   const modelLoading = classifier.status === 'loading-model';
+  const isFatalModelError = classifier.status === 'error' && !classifier.modelReady;
+  const isTransientError = classifier.status === 'error' && classifier.modelReady;
 
   return (
     <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950">
@@ -80,8 +92,8 @@ function App() {
             </h1>
             <p className="mt-3 text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed">
               Every image is classified <span className="font-medium text-zinc-900 dark:text-zinc-200">100% on-device</span> using
-              TensorFlow.js — your images never leave the browser, never touch a server, and are never stored.
-              Zero data egress by architecture, not policy. GDPR / HIPAA-friendly. Runs air-gapped.
+              TensorFlow.js with a self-hosted model — your images never leave the browser, never touch a
+              server, and are never stored. Zero data egress by architecture, not policy.
             </p>
           </div>
         </section>
@@ -100,13 +112,28 @@ function App() {
               Warming up model (MobileNet v2, ~13MB) — this only happens once per session…
             </div>
           )}
-          {classifier.status === 'error' && (
+          {isFatalModelError && (
+            <div className="rounded-lg border border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-950/30 px-4 py-3 text-sm text-red-800 dark:text-red-300 flex items-center justify-between gap-4">
+              <span>
+                Couldn't load the model{classifier.error ? `: ${classifier.error}` : '.'} Check your
+                connection and retry.
+              </span>
+              <button
+                type="button"
+                onClick={classifier.retryLoadModel}
+                className="shrink-0 rounded-md border border-red-300 dark:border-red-800 px-3 py-1 text-xs font-medium hover:bg-red-100 dark:hover:bg-red-950/50 transition"
+              >
+                Retry
+              </button>
+            </div>
+          )}
+          {isTransientError && (
             <div className="rounded-lg border border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-950/30 px-4 py-3 text-sm text-red-800 dark:text-red-300">
-              {classifier.error ?? 'Something went wrong.'}
+              {classifier.error ?? 'That classification failed.'} Try uploading again.
             </div>
           )}
 
-          <Dropzone disabled={modelLoading || isBusy} onFile={handleFile} />
+          <Dropzone disabled={modelLoading || isBusy || isFatalModelError} onFile={handleFile} />
 
           {isBusy && (
             <div className="text-sm text-zinc-500 dark:text-zinc-500 flex items-center gap-2">

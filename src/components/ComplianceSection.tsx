@@ -2,7 +2,11 @@ const BADGES = [
   { label: 'Zero Data Egress', detail: 'Images never leave the browser — by architecture, not policy.' },
   { label: 'GDPR-Friendly*', detail: 'No personal data is transmitted, stored, or processed off-device.' },
   { label: 'HIPAA-Friendly*', detail: 'No PHI ever crosses a network boundary during inference.' },
-  { label: 'Air-Gapped Ready', detail: 'Runs fully offline once the model is cached — no network required.' },
+  {
+    label: 'Air-Gapped Ready',
+    detail:
+      'Model weights are self-hosted on this origin, not fetched from a third-party CDN — once cached, classification works fully offline.',
+  },
 ];
 
 export default function ComplianceSection() {

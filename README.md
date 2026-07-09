@@ -9,10 +9,12 @@ with a confidence score, in milliseconds, entirely in your browser.
 ## Architecture
 
 There is no backend. There is no API key. There is no database. This is a static single-page app; the entire
-"AI" runs client-side using **TensorFlow.js** + a pre-trained **MobileNet v2** classifier loaded from a CDN.
-MobileNet is trained on ImageNet, which happens to include a native `"hotdog, hot dog, red hot"` class — so no
-training, no fine-tuning, and no paid vision API are involved. Inference cost is $0; hosting is a free static
-tier.
+"AI" runs client-side using **TensorFlow.js** + a pre-trained **MobileNet v2** classifier. The model weights
+are **self-hosted** under `public/models/mobilenet_v2_100_224/` rather than fetched from a third-party CDN at
+runtime — so classification has no external network dependency once the app itself has loaded, which is what
+actually backs the "air-gapped ready" claim on the Compliance page. MobileNet is trained on ImageNet, which
+happens to include a native `"hotdog, hot dog, red hot"` class — so no training, no fine-tuning, and no paid
+vision API are involved. Inference cost is $0; hosting is a free static tier.
 
 ```
 Browser
@@ -35,9 +37,10 @@ Key files:
 
 The headline feature isn't the joke — it's that **100% of inference happens on-device**. Images never leave
 the browser, never hit a server, and are never stored anywhere. That's not a privacy *policy*, it's a
-consequence of the architecture: there's no server to send them to. Zero data egress, zero marginal inference
-cost, works air-gapped, and is friendly to GDPR/HIPAA-style constraints because there's simply no transmission
-of image data to attest to.
+consequence of the architecture: there's no server to send them to, and (since the model is self-hosted) no
+third-party CDN in the critical path either. Zero data egress, zero marginal inference cost, works air-gapped
+after first load, and is friendly to GDPR/HIPAA-style constraints because there's simply no transmission of
+image data to attest to.
 
 ## Running locally
 
@@ -56,11 +59,16 @@ No environment variables, no API keys, no setup beyond `npm install`.
   bagels, burritos, and French loaves wrong sometimes — this is the actual joke from the show, not a bug, and
   the raw top-5 predictions are always visible in the audit view so the classifier stays honest about its
   confidence.
-- **First classification is slower** (~500-900ms) while the ~13MB model downloads and warms up; subsequent
-  classifications are fast since the model is cached in memory for the session.
-- **Session-only history.** There's no database, so the audit log and KPIs reset on page reload. This is a
-  deliberate consequence of the "no backend" constraint, not an oversight — export to CSV if you want to keep
-  a record.
+- **First classification is slower** (~500-900ms) while the ~14MB self-hosted model downloads and warms up;
+  subsequent classifications are fast since the model is cached in memory for the session. If the model fails
+  to load (offline, blocked request), the dashboard shows a **Retry** action rather than getting stuck — a
+  fatal model-load error is tracked separately from a one-off failed classification, which resets itself on
+  the next successful upload.
+- **Session-only history**, capped at the last 30 classifications (older entries' object URLs are explicitly
+  revoked so a long session doesn't leak memory). There's no database, so the audit log and KPIs reset on page
+  reload — export to CSV if you want to keep a record.
+- **15MB upload limit** in the dropzone, to avoid stalling image decode on lower-end mobile devices with very
+  large photos.
 - **Bundle size.** TensorFlow.js + MobileNet push the JS bundle over Vite's 500KB warning threshold. Splitting
   the model load behind a dynamic `import()` would trim initial parse time, but wasn't necessary to hit the
   ~2 hour build budget for this project.

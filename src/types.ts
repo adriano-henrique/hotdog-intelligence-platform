@@ -20,5 +20,9 @@ export interface ClassificationResult {
 export interface ClassifierState {
   status: 'idle' | 'loading-model' | 'ready' | 'classifying' | 'error';
   error: string | null;
+  /** False only when the model itself has never successfully loaded. */
+  modelReady: boolean;
   classify: (file: File) => Promise<ClassificationResult>;
+  /** Re-attempt loading the model after a fatal load failure. */
+  retryLoadModel: () => void;
 }

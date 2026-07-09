@@ -13,37 +13,59 @@ function isHotdogClass(className: string): boolean {
 export function useHotDogClassifier(): ClassifierState {
   const [status, setStatus] = useState<ClassifierState['status']>('idle');
   const [error, setError] = useState<string | null>(null);
+  const [modelReady, setModelReady] = useState(false);
   const modelRef = useRef<mobilenet.MobileNet | null>(null);
+  const isProcessingRef = useRef(false);
+  const loadGenerationRef = useRef(0);
 
-  useEffect(() => {
-    let cancelled = false;
+  const loadModel = useCallback(() => {
+    const generation = ++loadGenerationRef.current;
     setStatus('loading-model');
+    setError(null);
     mobilenet
-      .load({ version: 2, alpha: 1.0 })
+      .load({
+        version: 2,
+        alpha: 1.0,
+        // Self-hosted (see public/models/) so classification never depends on a
+        // third-party CDN being reachable — required for the air-gapped/offline claim.
+        modelUrl: '/models/mobilenet_v2_100_224/model.json',
+        inputRange: [0, 1],
+      })
       .then((model) => {
-        if (cancelled) return;
+        if (generation !== loadGenerationRef.current) return; // superseded/unmounted
         modelRef.current = model;
+        setModelReady(true);
         setStatus('ready');
       })
       .catch((err) => {
-        if (cancelled) return;
+        if (generation !== loadGenerationRef.current) return;
         setError(err instanceof Error ? err.message : 'Failed to load model');
         setStatus('error');
       });
-    return () => {
-      cancelled = true;
-    };
   }, []);
+
+  useEffect(() => {
+    loadModel();
+    return () => {
+      // Invalidate any in-flight load so it can't call setState after unmount.
+      loadGenerationRef.current++;
+    };
+  }, [loadModel]);
 
   const classify = useCallback(async (file: File): Promise<ClassificationResult> => {
     const model = modelRef.current;
     if (!model) {
       throw new Error('Model is not loaded yet');
     }
+    if (isProcessingRef.current) {
+      throw new Error('A classification is already in progress');
+    }
 
+    isProcessingRef.current = true;
     setStatus('classifying');
+    let imageUrl: string | null = null;
     try {
-      const imageUrl = URL.createObjectURL(file);
+      imageUrl = URL.createObjectURL(file);
       const img = new Image();
       img.src = imageUrl;
       await img.decode();
@@ -82,11 +104,14 @@ export function useHotDogClassifier(): ClassifierState {
       setStatus('ready');
       return result;
     } catch (err) {
+      if (imageUrl) URL.revokeObjectURL(imageUrl);
       setStatus('error');
       setError(err instanceof Error ? err.message : 'Classification failed');
       throw err;
+    } finally {
+      isProcessingRef.current = false;
     }
   }, []);
 
-  return { status, error, classify };
+  return { status, error, modelReady, classify, retryLoadModel: loadModel };
 }

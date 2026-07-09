@@ -1,5 +1,7 @@
 import { useCallback, useRef, useState } from 'react';
 
+const MAX_FILE_BYTES = 15 * 1024 * 1024; // 15MB — guards against huge photos stalling decode on mobile
+
 interface DropzoneProps {
   disabled: boolean;
   onFile: (file: File) => void;
@@ -15,6 +17,12 @@ export default function Dropzone({ disabled, onFile }: DropzoneProps) {
       if (!file) return;
       if (!file.type.startsWith('image/')) {
         setValidationError('Please upload an image file (JPG, PNG, WebP).');
+        return;
+      }
+      if (file.size > MAX_FILE_BYTES) {
+        setValidationError(
+          `That image is ${(file.size / (1024 * 1024)).toFixed(1)}MB — please upload something under 15MB.`,
+        );
         return;
       }
       setValidationError(null);

@@ -1,32 +1,71 @@
-# React + TypeScript + Vite
+# Frankfurter Vision Enterprise™
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Hot Dog / Not Hot Dog — [Jian Yang's](https://www.youtube.com/watch?v=vIci3C4JkL0) app, built as if it were
+a serious enterprise SaaS product. Upload an image, get a definitive **HOT DOG** or **NOT HOT DOG** verdict
+with a confidence score, in milliseconds, entirely in your browser.
 
-Currently, two official plugins are available:
+**Live:** https://hotdog-intelligence-platform.vercel.app
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Architecture
 
-## React Compiler
+There is no backend. There is no API key. There is no database. This is a static single-page app; the entire
+"AI" runs client-side using **TensorFlow.js** + a pre-trained **MobileNet v2** classifier loaded from a CDN.
+MobileNet is trained on ImageNet, which happens to include a native `"hotdog, hot dog, red hot"` class — so no
+training, no fine-tuning, and no paid vision API are involved. Inference cost is $0; hosting is a free static
+tier.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```
+Browser
+ ├─ upload image (File API, object URL — never touches a network request)
+ ├─ mobilenet.load()      → loaded once on mount, cached for the session
+ └─ model.classify(img)   → top-5 ImageNet predictions, in-memory only
+        └─ verdict rule: HOT_DOG if "hotdog" is the #1 prediction,
+           or present anywhere above a 0.5 probability threshold.
+           Otherwise NOT_HOT_DOG, confidence = top prediction's probability.
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+Key files:
+- `src/types.ts` — shared type contract (`Prediction`, `ClassificationResult`, `ClassifierState`)
+- `src/hooks/useHotDogClassifier.ts` — loads the model once, exposes `classify(file)`
+- `src/components/` — leaf UI: dropzone, KPI cards, verdict card + confidence gauge + raw-prediction audit
+  view, history table, compliance/API sections
+- `src/App.tsx` — wires it all together, derives session KPIs from classification history
+
+## The real differentiator
+
+The headline feature isn't the joke — it's that **100% of inference happens on-device**. Images never leave
+the browser, never hit a server, and are never stored anywhere. That's not a privacy *policy*, it's a
+consequence of the architecture: there's no server to send them to. Zero data egress, zero marginal inference
+cost, works air-gapped, and is friendly to GDPR/HIPAA-style constraints because there's simply no transmission
+of image data to attest to.
+
+## Running locally
+
+```bash
+npm install
+npm run dev      # http://localhost:5173
+npm run build    # type-check + production build to dist/
+npm run preview  # serve the production build locally
+```
+
+No environment variables, no API keys, no setup beyond `npm install`.
+
+## Tradeoffs / honest limitations
+
+- **MobileNet v2 is a general-purpose 1000-class ImageNet classifier**, not a hot-dog-specific model. It gets
+  bagels, burritos, and French loaves wrong sometimes — this is the actual joke from the show, not a bug, and
+  the raw top-5 predictions are always visible in the audit view so the classifier stays honest about its
+  confidence.
+- **First classification is slower** (~500-900ms) while the ~13MB model downloads and warms up; subsequent
+  classifications are fast since the model is cached in memory for the session.
+- **Session-only history.** There's no database, so the audit log and KPIs reset on page reload. This is a
+  deliberate consequence of the "no backend" constraint, not an oversight — export to CSV if you want to keep
+  a record.
+- **Bundle size.** TensorFlow.js + MobileNet push the JS bundle over Vite's 500KB warning threshold. Splitting
+  the model load behind a dynamic `import()` would trim initial parse time, but wasn't necessary to hit the
+  ~2 hour build budget for this project.
+
+## Stack
+
+Vite + React + TypeScript + Tailwind CSS v4 (via `@tailwindcss/vite`) + `@tensorflow/tfjs` +
+`@tensorflow-models/mobilenet`, deployed on Vercel with GitHub integration.
